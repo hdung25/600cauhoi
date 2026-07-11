@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>API 600 câu hỏi sát hạch lái xe</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; line-height: 1.6; }
+  code { background: #f2f2f2; padding: 2px 6px; border-radius: 4px; }
+  a { color: #0366d6; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border: 1px solid #ddd; padding: 6px 10px; text-align: left; }
+</style>
+</head>
+<body>
+<h1>🚗 API 600 câu hỏi sát hạch lái xe</h1>
+<p>Bộ đề chính thức của Bộ Công an (áp dụng từ 01/6/2025) — 600 câu, 60 câu điểm liệt, 318 hình ảnh. Đáp án đã đối chiếu với PDF gốc của Cục CSGT.</p>
+<table>
+<tr><th>Endpoint</th><th>Mô tả</th></tr>
+<tr><td><a href="/api/topics"><code>/api/topics</code></a></td><td>6 chương + số câu</td></tr>
+<tr><td><a href="/api/questions?limit=5"><code>/api/questions</code></a></td><td>Danh sách câu hỏi — lọc <code>?topic=1..6</code>, <code>?critical=true</code>, phân trang <code>?offset=&amp;limit=</code></td></tr>
+<tr><td><a href="/api/questions/305"><code>/api/questions/{id}</code></a></td><td>1 câu theo số thứ tự (1–600)</td></tr>
+<tr><td><a href="/api/exam?count=25"><code>/api/exam?count=25</code></a></td><td>Random 1 đề thi, luôn kèm đúng 1 câu điểm liệt</td></tr>
+<tr><td><a href="/images/cau305.png"><code>/images/cau{id}.png</code></a></td><td>Ảnh câu hỏi (trường <code>image</code> trong JSON)</td></tr>
+<tr><td><a href="/data/questions.json"><code>/data/questions.json</code></a></td><td>Toàn bộ dữ liệu tĩnh (tải 1 lần ~420KB)</td></tr>
+</table>
+<p>CORS mở (<code>Access-Control-Allow-Origin: *</code>) — gọi thẳng từ Unity bằng <code>UnityWebRequest</code>.</p>
+
+<h2>Cấu trúc 1 câu hỏi</h2>
+<pre style="background:#f6f8fa;padding:12px;border-radius:6px;overflow-x:auto"><code>{
+  "id": 305,                          // số thứ tự 1–600
+  "topicId": 5,                       // chương 1–6
+  "topicName": "Chương 5 - Báo hiệu đường bộ",
+  "question": "Biển nào dưới đây xe gắn máy được phép đi vào?",
+  "options": [                        // 2–4 phương án
+    { "n": 1, "text": "Biển 1." },
+    { "n": 2, "text": "Biển 2." },
+    { "n": 3, "text": "Cả hai biển." }
+  ],
+  "answer": 3,                        // n của phương án đúng
+  "critical": false,                  // true = câu điểm liệt (60 câu)
+  "image": "images/cau305.png",       // null nếu câu không có hình (318/600 câu có hình)
+  "hint": null
+}</code></pre>
+
+<h2>Gọi từ Unity (UnityWebRequest)</h2>
+<pre style="background:#f6f8fa;padding:12px;border-radius:6px;overflow-x:auto"><code>const string BASE_URL = "https://600cauhoi.vercel.app";
+
+IEnumerator LoadQuestion(int id) {
+    using var req = UnityWebRequest.Get($"{BASE_URL}/api/questions/{id}");
+    yield return req.SendWebRequest();
+    if (req.result == UnityWebRequest.Result.Success) {
+        var q = JsonConvert.DeserializeObject&lt;Question&gt;(req.downloadHandler.text);
+        if (!string.IsNullOrEmpty(q.image)) {
+            using var imgReq = UnityWebRequestTexture.GetTexture($"{BASE_URL}/{q.image}");
+            yield return imgReq.SendWebRequest();
+            Texture2D tex = DownloadHandlerTexture.GetContent(imgReq);
+        }
+    }
+}</code></pre>
+
+<h3>⚠️ Lưu ý quan trọng</h3>
+<ul>
+  <li><b>Trường <code>image</code> có thể là <code>null</code></b> (282/600 câu không có hình) — nên dùng <b>Newtonsoft Json.NET</b> (package <code>com.unity.nuget.newtonsoft-json</code>) thay vì <code>JsonUtility</code>, vì <code>JsonUtility</code> xử lý null và mảng lồng nhau kém.</li>
+  <li><b>Khuyến nghị:</b> tải <a href="/data/questions.json"><code>/data/questions.json</code></a> một lần lúc mở game rồi cache lại — game mượt hơn, chơi được khi mạng yếu, tự random đề trong game. Chỉ cần gọi API lẻ nếu muốn đề random từ server.</li>
+  <li>Số phương án mỗi câu <b>không cố định</b> (2–4 phương án) — UI cần render theo độ dài mảng <code>options</code>.</li>
+  <li>Ảnh là PNG, kích thước không đồng nhất — nên giữ tỉ lệ khi hiển thị.</li>
+</ul>
+</body>
+</html>
