@@ -3,6 +3,7 @@
 Dữ liệu + API phục vụ game mobile Unity (client gọi bằng `UnityWebRequest`).
 
 **🌐 Đang chạy tại: https://600cauhoi.vercel.app** (Vercel free, tự deploy lại bằng `vercel --prod`)
+**📦 Source code: https://github.com/hdung25/600cauhoi**
 
 ## Dữ liệu (`data/`)
 
